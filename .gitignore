@@ -1,0 +1,32 @@
+# Environments
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+.secret_key
+
+# Data, caches, exports (never publish scraped leads/PII)
+data/
+logs/
+logs
+*.log
+.firecrawl/
+.scrape_cache/
+.search_cache/
+*.db
+*.sqlite
+*.sqlite3
+*.xlsx
+*.csv
+
+# Build / editor / tooling
+*.egg-info/
+*.bak
+*.bak*
+.serena/

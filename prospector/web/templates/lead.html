@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.company_name }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('leads') }}">Leads</a> / <b>{{ lead.company_name }}</b>{% endblock %}
+{% block body %}
+<a href="{{ url_for('leads') }}" class="muted">&larr; leads</a>
+<h1>{{ lead.company_name }} <span class="score s{{ (lead.score//20)|int }}">{{ lead.score|round|int }}</span></h1>
+<p class="muted">{{ lead.industry or 'n/a' }} ·
+  {% if lead.website %}<a href="{{ lead.website|safe_url }}" target="_blank" rel="noopener noreferrer">{{ lead.domain or lead.website }}</a>{% else %}n/a{% endif %}
+  · status: <span class="status {{ lead.status }}">{{ lead.status }}</span></p>
+<p><b>Why this lead:</b> {{ (lead.reason or 'n/a')|nodash }}</p>
+<p class="muted small">icp match {{ lead.icp_match }} · signal {{ lead.signal_score }} · recency {{ lead.recency_score }}</p>
+
+<form method="post" action="{{ url_for('lead_status', lead_id=lead.id) }}" class="inline">
+  <select name="status">
+    {% for s in ['new','qualified','contacted','replied','booked','disqualified'] %}
+    <option value="{{ s }}" {{ 'selected' if lead.status==s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <button>Set status</button>
+</form>
+<form method="post" action="{{ url_for('lead_suppress', lead_id=lead.id) }}" class="inline"
+      onsubmit="return confirm('Add this contact to do-not-contact and disqualify the lead?');">
+  <button class="ghost">Do not contact</button>
+</form>
+
+<div class="grid2">
+  <section>
+    <h2>Contact</h2>
+    {% if contacts %}
+      {% for c in contacts %}
+      <div class="contact">
+        <b>{{ c.name }}</b> - {{ c.title or 'n/a' }}<br>
+        <span class="small">{{ c.email or 'no email' }}{% if c.email %} <span class="status" title="email_status: {{ c.email_status }}">{{ c.email_status|email_label }}</span>{% endif %}</span>
+        {% if c.linkedin_url %}<br><a class="small" href="{{ c.linkedin_url|safe_url }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}
+      </div>
+      {% endfor %}
+    {% else %}<p class="muted">No contact yet. Run <b>Enrich contacts</b> for this
+      ICP from <a href="{{ url_for('icps') }}">ICPs</a> to find decision-makers.</p>{% endif %}
+  </section>
+  <section>
+    <h2>Signals</h2>
+    {% for s in signals %}
+    <div class="signal">
+      <span class="chip">{{ s.kind }}</span> <span class="small muted">{{ s.signal_date or (s.detected_at or '')[:10] }}</span><br>
+      <b>{{ (s.title or '')|nodash }}</b><br>
+      <span class="small">{{ (s.summary or '')[:200]|nodash }}</span>
+      {# Only link a real publisher URL; an unresolved Google News redirect stub
+         is not a useful 'source' to hand a buyer (deepen backfills the rest). #}
+      {% if s.url and 'news.google.com/rss' not in s.url %}<br><a class="small" href="{{ s.url|safe_url }}" target="_blank" rel="noopener noreferrer">source</a>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+</div>
+
+<h2>Outreach drafts</h2>
+{% set to_email = (contacts|selectattr('email')|map(attribute='email')|first|default('')) %}
+<form method="post" action="{{ url_for('draft', lead_id=lead.id) }}" class="inline">
+  <select name="channel"><option value="email">email</option><option value="linkedin">linkedin</option></select>
+  <button>Generate draft</button>
+</form>
+{% for m in messages %}
+<div class="message {{ m.status }}">
+  <div class="msg-head"><span class="status {{ m.status }}">{{ m.status }}</span>
+    {{ m.channel }} · {{ m.language }} {% if m.variant %}· {{ m.variant }}{% endif %}</div>
+  {% if m.subject %}<div class="subj"><b>Subject:</b> {{ m.subject }}</div>{% endif %}
+  <div class="body">{{ m.body|nl2br|safe }}</div>
+  {% if m.status in ['draft','approved'] %}
+  <div class="msg-actions">
+    {% if m.channel == 'email' and to_email %}
+    <a class="btn-link" href="mailto:{{ to_email }}?subject={{ (m.subject or '')|urlencode }}&body={{ (m.body or '')|urlencode }}">Compose in email</a>
+    {% endif %}
+    {% if m.status == 'draft' %}
+    <form method="post" action="{{ url_for('message_action', msg_id=m.id, action='approve') }}" class="inline">
+      <input type="hidden" name="lead_id" value="{{ lead.id }}"><button>Approve</button></form>
+    {% endif %}
+    {% if m.status == 'approved' and m.channel == 'email' %}
+    <form method="post" action="{{ url_for('message_send_email', msg_id=m.id) }}" class="inline">
+      <input type="hidden" name="lead_id" value="{{ lead.id }}"><button>Send via email</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('message_action', msg_id=m.id, action='sent') }}" class="inline">
+      <input type="hidden" name="lead_id" value="{{ lead.id }}"><button>Mark sent</button></form>
+    <form method="post" action="{{ url_for('message_action', msg_id=m.id, action='skip') }}" class="inline">
+      <input type="hidden" name="lead_id" value="{{ lead.id }}"><button class="ghost">Skip</button></form>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">No drafts yet.</p>
+{% endfor %}
+{% endblock %}

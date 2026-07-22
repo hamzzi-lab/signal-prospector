@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Leads{% endblock %}
+{% block crumb %}<b>Leads</b>{% endblock %}
+{% block body %}
+<h1>Leads</h1>
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q or '' }}" placeholder="Search company, contact, title, email..." style="min-width:16rem">
+  <label>Min score <input type="number" name="min_score" value="{{ min_score }}" step="5" min="0" max="100"></label>
+  <label>Status
+    <select name="status">
+      <option value="">any</option>
+      {% for s in ['new','qualified','contacted','replied','booked','disqualified'] %}
+      <option value="{{ s }}" {{ 'selected' if status==s }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Sort
+    <select name="sort">
+      {% for s in ['score','company','recent','status'] %}
+      <option value="{{ s }}" {{ 'selected' if sort==s }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button>Filter</button>
+</form>
+
+<div class="export-bar">
+  <a class="btn-link" href="{{ url_for('export_csv_route', status=status or '', min_score=min_score, q=q or '', sort=sort) }}">Export CSV</a>
+  <a class="btn-link" href="{{ url_for('export_xlsx_route', status=status or '', min_score=min_score, q=q or '', sort=sort) }}">Export XLSX</a>
+  {% if crm and crm.hubspot %}
+  <form method="post" action="{{ url_for('export_crm', target='hubspot') }}" class="inline">
+    <input type="hidden" name="min_score" value="{{ min_score }}"><button>Push to HubSpot</button></form>
+  {% endif %}
+  {% if crm and crm.pipedrive %}
+  <form method="post" action="{{ url_for('export_crm', target='pipedrive') }}" class="inline">
+    <input type="hidden" name="min_score" value="{{ min_score }}"><button>Push to Pipedrive</button></form>
+  {% endif %}
+</div>
+
+{% if icps %}
+<details class="addknown">
+  <summary>Add a company you already want to target</summary>
+  <form method="post" action="{{ url_for('company_add') }}" class="runform">
+    <input type="text" name="name" placeholder="Company name" required>
+    <input type="text" name="website" placeholder="https://company.com (optional)">
+    <select name="icp_id">
+      {% for icp in icps %}<option value="{{ icp.id }}">{{ icp.name }}</option>{% endfor %}
+    </select>
+    <button>Add target</button>
+  </form>
+</details>
+<details class="addknown">
+  <summary>Import a list (CSV or XLSX)</summary>
+  <p class="muted small" style="margin:2px 0 8px">Bring your own list. Columns are matched
+    tolerantly (company, website, contact, title, email). Each row is scored against the
+    ICP and queued for free enrichment. Nothing is sent.</p>
+  <form method="post" action="{{ url_for('import_route') }}" class="runform" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".csv,.xlsx,.xlsm,text/csv" required>
+    <select name="icp_id">
+      {% for icp in icps %}<option value="{{ icp.id }}">{{ icp.name }}</option>{% endfor %}
+    </select>
+    <button>Import + enrich</button>
+  </form>
+</details>
+{% endif %}
+
+<table class="wide">
+  <tr><th>Score</th><th>Company</th><th>Signal</th><th>Contact</th><th>Email</th><th>Status</th><th>Why</th></tr>
+  {% for l in leads %}
+  <tr class="{{ 'row-hot' if l.score >= 80 }}">
+    <td><span class="score s{{ (l.score//20)|int }}">{{ l.score|round|int }}</span></td>
+    <td><a href="{{ url_for('lead', lead_id=l.id) }}">{{ l.company_name }}</a>
+        {% if l.website %}<br><a class="muted small" href="{{ l.website|safe_url }}" target="_blank" rel="noopener noreferrer">{{ l.domain or l.website }}</a>{% endif %}</td>
+    <td><span class="chip">{{ l.signal_kind or 'n/a' }}</span><br><span class="small muted">{{ (l.signal_title or '')[:60]|nodash }}</span></td>
+    <td>{{ l.contact_name or 'n/a' }}<br><span class="small muted">{{ l.contact_title or '' }}</span></td>
+    <td class="small">{{ l.contact_email or 'n/a' }}</td>
+    <td><span class="status {{ l.status }}">{{ l.status }}</span></td>
+    <td class="small muted">{{ (l.reason or '')[:90]|nodash }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% if not leads %}<p class="muted">No leads yet.
+  <a href="{{ url_for('icps') }}">Pick an ICP and hit Run now</a> to start finding them.</p>{% endif %}
+
+<div class="pager">
+  <span class="muted small">{{ leads|length }} shown of {{ total }} lead{{ 's' if total != 1 }}</span>
+  {% if pages > 1 %}
+    {% if page > 1 %}<a class="btn-link" href="{{ url_for('leads', status=status or '', min_score=min_score, q=q or '', sort=sort, page=page-1) }}">Prev</a>{% endif %}
+    <span class="muted small">page {{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="btn-link" href="{{ url_for('leads', status=status or '', min_score=min_score, q=q or '', sort=sort, page=page+1) }}">Next</a>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

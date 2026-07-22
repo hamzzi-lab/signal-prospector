@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Prospector Dashboard{% endblock %}
+{% block crumb %}<b>Dashboard</b>{% endblock %}
+{% block topactions %}
+  <form method="post" action="{{ url_for('followups_run') }}" style="margin:0">
+    <button class="ghost" title="Draft the next cadence step for contacted, unanswered leads">Draft follow-ups</button>
+  </form>
+{% endblock %}
+{% block body %}
+<h1>Dashboard</h1>
+
+{% if not icps %}
+<div class="hero">
+  <div class="hero-title">Welcome to Prospector</div>
+  <p>Prospector finds companies showing buying signals, scores them against your ideal
+    buyer, and drafts the outreach. Everything runs from this browser, free-first
+    and draft-first (nothing is ever sent automatically).</p>
+  <p><b>Step one:</b> tell Prospector who you sell to.</p>
+  <a class="cta" href="{{ url_for('icps') }}">Create your first ICP</a>
+</div>
+{% endif %}
+
+{% if last_job %}
+<div class="banner job-{{ last_job.status }}" id="lastrun"
+     data-poll-url="{{ url_for('job_status', job_id=last_job.id) }}"
+     data-status="{{ last_job.status }}">
+  <b>Last run</b>: {{ last_job.kind }}
+  {% if last_job.icp_id %}(ICP #{{ last_job.icp_id }}){% endif %}
+  <span class="status {{ last_job.status }}" id="lastrun-status">{{ last_job.status }}</span>
+  {% if last_job.finished_at %}<span class="faint small">{{ last_job.finished_at[:16] }}</span>{% endif %}
+  {% if last_job.stats and last_job.stats.detect %}
+    <span class="faint small">found {{ last_job.stats.detect.total_found }} signals</span>
+  {% endif %}
+  {% if last_job.error %}<div class="small err">{{ last_job.error }}</div>{% endif %}
+</div>
+{% endif %}
+
+<div class="kpi-groups">
+  <div class="kpi-group">
+    <h3>Pipeline</h3>
+    <div class="kpi-row">
+      <div class="kpi"><div class="num">{{ stats.companies }}</div><div class="lbl">Companies</div></div>
+      <div class="kpi"><div class="num">{{ stats.leads }}</div><div class="lbl">Leads</div></div>
+      <div class="kpi hot"><div class="num">{{ stats.qualified }}</div><div class="lbl">Qualified</div></div>
+      <div class="kpi"><div class="num">{{ stats.booked }}</div><div class="lbl">Booked</div></div>
+    </div>
+  </div>
+  <div class="kpi-group">
+    <h3>Activity</h3>
+    <div class="kpi-row">
+      <div class="kpi"><div class="num">{{ stats.signals }}</div><div class="lbl">Signals</div></div>
+      <div class="kpi"><div class="num">{{ stats.messages_draft }}</div><div class="lbl">Drafts</div></div>
+      <div class="kpi"><div class="num">{{ stats.messages_sent }}</div><div class="lbl">Sent</div></div>
+    </div>
+  </div>
+  <div class="kpi-group">
+    <h3>Engagement</h3>
+    <div class="kpi-row">
+      <div class="kpi"><div class="num">{{ (stats.reply_rate*100)|round(1) }}%</div><div class="lbl">Reply rate</div></div>
+      <div class="kpi"><div class="num">{{ stats.pending_reply_drafts }}</div><div class="lbl">Reply drafts</div></div>
+    </div>
+  </div>
+</div>
+
+{% if funnel and funnel.total %}
+<style>
+  .funnel-row{display:flex;align-items:center;gap:.6rem;margin:.3rem 0}
+  .funnel-lbl{width:5.5rem;text-align:right;font-size:.85rem;color:var(--muted,#667)}
+  .funnel-track{flex:1;background:var(--surface-2,#f1f1f4);border-radius:4px;overflow:hidden}
+  .funnel-num{width:3rem;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+<section class="funnel">
+  <h2>Pipeline funnel</h2>
+  <div class="funnel-bars">
+    {% for s in funnel.stages %}
+    {% set pct = (100 * s.count / funnel.total) if funnel.total else 0 %}
+    <div class="funnel-row" title="{{ s.count }} leads reached {{ s.name }}">
+      <span class="funnel-lbl">{{ s.name }}</span>
+      <span class="funnel-track">
+        <span class="funnel-fill" style="width: {{ pct|round(1) }}%; min-width: 2px; display:inline-block; height:1.1rem; background: var(--accent, #FF653B); border-radius: 4px; vertical-align: middle;"></span>
+      </span>
+      <span class="funnel-num">{{ s.count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% if funnel.disqualified %}<p class="muted small">{{ funnel.disqualified }} disqualified (not shown).</p>{% endif %}
+</section>
+{% endif %}
+
+<div class="grid2">
+  <section>
+    <h2>Hottest leads</h2>
+    {% if report.top_leads %}
+    <table>
+      <tr><th>Score</th><th>Company</th><th>Signal</th><th>Contact</th></tr>
+      {% for l in report.top_leads %}
+      <tr class="{{ 'row-hot' if l.score >= 80 }}">
+          <td><span class="score s{{ (l.score//20)|int }}">{{ l.score|round|int }}</span></td>
+          <td>{{ l.company }}</td><td><span class="chip">{{ l.signal or 'n/a' }}</span></td>
+          <td>{{ l.contact or 'n/a' }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No scored leads to rank yet. Pick an ICP and hit <b>Run now</b>.</p>{% endif %}
+  </section>
+  <section>
+    <h2>Signal mix</h2>
+    {% if report.signal_mix %}
+    <table>
+      <tr><th>Kind</th><th>Count</th></tr>
+      {% for s in report.signal_mix %}
+      <tr><td><span class="chip">{{ s.kind }}</span></td><td class="mono">{{ s.n }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No signals yet.</p>{% endif %}
+
+    <h2>Run an ICP</h2>
+    {% for icp in icps %}
+      <div class="icp">
+        <div class="icp-head"><b>{{ icp.name }}</b>
+          <span class="faint small">{{ icp.config.industries|join(', ') or 'any industry' }}</span></div>
+        <form method="post" action="{{ url_for('icp_run', icp_id=icp.id) }}" class="runform">
+          <select name="kind" title="what to run">
+            <option value="run">Full run (detect to draft)</option>
+            <option value="find_people">Find people (target a LinkedIn profile)</option>
+            <option value="detect">Detect signals only</option>
+            <option value="enrich">Enrich contacts only</option>
+            <option value="re_enrich">Re-enrich (retry missing emails)</option>
+          </select>
+          <input type="number" name="limit" value="20" min="1" max="100" title="max results">
+          <button>Run now</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="muted">No ICP yet. <a href="{{ url_for('icps') }}">Define your ideal buyer</a> to start finding leads.</p>
+    {% endfor %}
+  </section>
+</div>
+
+{% if last_job and last_job.status in ['queued','running'] %}
+<script>
+(function () {
+  var el = document.getElementById('lastrun');
+  if (!el) return;
+  var url = el.getAttribute('data-poll-url');
+  var statusEl = document.getElementById('lastrun-status');
+  var timer = setInterval(function () {
+    fetch(url, {headers: {'Accept': 'application/json'}})
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (statusEl) statusEl.textContent = j.status;
+        if (j.status === 'done' || j.status === 'error') { clearInterval(timer); location.reload(); }
+      })
+      .catch(function () {});
+  }, 2000);
+})();
+</script>
+{% endif %}
+{% endblock %}

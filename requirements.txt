@@ -1,0 +1,24 @@
+# Prospector — free-first, signal-based B2B prospecting engine
+# Core
+httpx>=0.27
+requests>=2.31
+pydantic>=2.6
+python-dateutil>=2.9
+PyYAML>=6.0
+# Scrape / extract (free-first cascade)
+beautifulsoup4>=4.12
+lxml>=5.0
+trafilatura>=2.0
+feedparser>=6.0
+# Web dashboard
+Flask>=3.0
+waitress>=3.0          # production WSGI server (pure-Python, no build deps)
+mcp>=1.0               # MCP server (drive Prospector from Claude in natural language)
+# Export
+openpyxl>=3.1
+# Fuzzy company-name matching (entity resolution, P3.5)
+rapidfuzz>=3.0
+# DNS/email verification (free MX/SMTP probe)
+dnspython>=2.6
+# Tests
+pytest>=8.0

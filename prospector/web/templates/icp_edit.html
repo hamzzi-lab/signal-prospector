@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ icp.name }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('icps') }}">ICPs</a> / <b>Edit</b>{% endblock %}
+{% block body %}
+<a href="{{ url_for('icps') }}" class="muted">&larr; ICPs</a>
+<h1>Edit ICP</h1>
+<form method="post" action="{{ url_for('icp_edit', icp_id=icp.id) }}" class="icp-form">
+  <label>Name<input type="text" name="name" value="{{ icp.name }}" required></label>
+  <label>Target titles<input type="text" name="titles"
+    value="{{ icp.config.titles|join(', ') }}"></label>
+  <label>Industries<input type="text" name="industries"
+    value="{{ icp.config.industries|join(', ') }}"></label>
+  <label>Geographies<input type="text" name="geos"
+    value="{{ icp.config.geos|join(', ') }}"></label>
+  <label>Keywords<input type="text" name="keywords"
+    value="{{ icp.config.keywords|join(', ') }}"></label>
+  <label>Exclude keywords<input type="text" name="exclude_keywords"
+    value="{{ icp.config.exclude_keywords|join(', ') }}"></label>
+  <label>Competitors<input type="text" name="competitors"
+    value="{{ icp.config.competitors|join(', ') }}"></label>
+  <label>Company sizes<input type="text" name="sizes"
+    value="{{ icp.config.sizes|join(', ') }}"></label>
+  <label>Languages<input type="text" name="languages"
+    value="{{ icp.config.languages|join(', ') }}"></label>
+  <label>Seed companies<input type="text" name="seed_companies"
+    value="{{ icp.config.seed_companies|join(', ') }}"></label>
+  <button>Save changes</button>
+</form>
+{% endblock %}

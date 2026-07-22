@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}ICP profiles{% endblock %}
+{% block crumb %}<b>ICPs</b>{% endblock %}
+{% block body %}
+<h1>ICP profiles</h1>
+<p class="muted small">Your ideal buyer. Prospector finds companies showing buying
+  signals that match this, scores them, and drafts outreach. Comma-separated
+  fields; leave blank for "any".</p>
+
+{% for icp in icps %}
+<div class="icp card-row">
+  <div class="icp-head">
+    <b>{{ icp.name }}</b>
+    <span class="status {{ 'qualified' if icp.active else 'disqualified' }}">
+      {{ 'active' if icp.active else 'paused' }}</span>
+  </div>
+  <div class="muted small">
+    titles: {{ icp.config.titles|join(', ') or 'any' }} &middot;
+    industries: {{ icp.config.industries|join(', ') or 'any' }} &middot;
+    geos: {{ icp.config.geos|join(', ') or 'any' }} &middot;
+    languages: {{ icp.config.languages|join(', ') or 'en' }}
+  </div>
+  <div class="icp-actions">
+    <form method="post" action="{{ url_for('icp_run', icp_id=icp.id) }}" class="runform">
+      <select name="kind">
+        <option value="run">Full run</option>
+        <option value="find_people">Find people (LinkedIn)</option>
+        <option value="detect">Detect only</option>
+        <option value="enrich">Enrich only</option>
+      </select>
+      <input type="number" name="limit" value="20" min="1" max="100">
+      <button>Run now</button>
+    </form>
+    <a class="btn-link" href="{{ url_for('icp_edit_form', icp_id=icp.id) }}">Edit</a>
+    <form method="post" action="{{ url_for('icp_activate', icp_id=icp.id) }}" class="inline">
+      <button class="ghost">{{ 'Pause' if icp.active else 'Activate' }}</button></form>
+    <form method="post" action="{{ url_for('icp_delete', icp_id=icp.id) }}" class="inline"
+          onsubmit="return confirm('Delete this ICP? (blocked if it has leads)');">
+      <button class="ghost">Delete</button></form>
+  </div>
+</div>
+{% else %}
+<p class="muted">No ICP yet. Create your first one below.</p>
+{% endfor %}
+
+<div class="onboard-box">
+  <div class="icp-head"><b>Start from your website</b></div>
+  <p class="muted small">Paste a URL. Prospector reads the site and drafts an ICP for
+    you to review, no manual setup.</p>
+  <form method="post" action="{{ url_for('onboard') }}" class="runform">
+    <input type="text" name="url" placeholder="https://your-company.com" style="min-width:280px">
+    <button>Draft my ICP</button>
+  </form>
+  <p class="muted small" style="margin:10px 0 4px">or describe what you sell (no website needed):</p>
+  <form method="post" action="{{ url_for('onboard') }}" class="ingest-form" style="margin:0;padding:0;border:0;background:none">
+    <textarea name="description" rows="2" placeholder="e.g. I sell a CRM to real estate brokers in Saudi Arabia"></textarea>
+    <button>Draft from description</button>
+  </form>
+</div>
+
+<h2>{{ 'Review drafted ICP' if draft and draft.name else 'Create new ICP' }}</h2>
+<form method="post" action="{{ url_for('icp_create') }}" class="icp-form">
+  <label>Name<input type="text" name="name" required value="{{ draft.get('name','') }}"
+    placeholder="e.g. KSA real estate developers"></label>
+  <label>Target titles<input type="text" name="titles" value="{{ draft.get('titles','') }}"
+    placeholder="CEO, Managing Director, Head of Development"></label>
+  <label>Industries<input type="text" name="industries" value="{{ draft.get('industries','') }}"
+    placeholder="real estate, proptech"></label>
+  <label>Geographies<input type="text" name="geos" value="{{ draft.get('geos','') }}"
+    placeholder="Saudi Arabia, Riyadh, GCC"></label>
+  <label>Keywords<input type="text" name="keywords" value="{{ draft.get('keywords','') }}"
+    placeholder="off-plan, residential, masterplan"></label>
+  <label>Exclude keywords<input type="text" name="exclude_keywords" value="{{ draft.get('exclude_keywords','') }}"
+    placeholder="student, internship"></label>
+  <label>Competitors<input type="text" name="competitors" value="{{ draft.get('competitors','') }}"
+    placeholder="ROSHN, Dar Al Arkan"></label>
+  <label>Company sizes<input type="text" name="sizes" value="{{ draft.get('sizes','') }}"
+    placeholder="51-200, 201-500"></label>
+  <label>Languages<input type="text" name="languages" value="{{ draft.get('languages','') }}"
+    placeholder="en, ar"></label>
+  <label>Seed companies<input type="text" name="seed_companies" value="{{ draft.get('seed_companies','') }}"
+    placeholder="known target accounts (optional)"></label>
+  <button>Create ICP</button>
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+# Example Caddy snippet to expose the Prospector dashboard behind basic auth.
+# Add inside your site block in /etc/caddy/Caddyfile and replace the placeholders.
+#
+# IMPORTANT: use `handle` (NOT handle_path) so the /prospector prefix is KEPT and
+# reaches Flask. The app's PrefixMiddleware (PROSPECTOR_URL_PREFIX=/prospector in the
+# systemd unit) then strips it and sets SCRIPT_NAME, so url_for() emits /prospector/...
+# links that resolve behind the proxy. With handle_path the prefix is stripped twice.
+#
+# Generate the password hash with:  caddy hash-password
+
+redir @prospector_no_slash /prospector /prospector/ 308
+@prospector_no_slash path /prospector
+handle /prospector/* {
+    basic_auth {
+        # username  <bcrypt-hash-from-caddy-hash-password>
+        admin      REPLACE_WITH_YOUR_OWN_BCRYPT_HASH
+    }
+    reverse_proxy 127.0.0.1:8101
+}
+
+# Validate + reload (never reload an invalid Caddyfile - it serves ALL sites):
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy

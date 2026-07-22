@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Companies{% endblock %}
+{% block crumb %}<b>Companies</b>{% endblock %}
+{% block body %}
+<h1>Companies</h1>
+<p class="muted">Search your own prospect database: company name, industry, location, or any contact's name, title or email.</p>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search companies and contacts..." style="min-width:18rem">
+  <label>Industry <input type="text" name="industry" value="{{ industry }}" placeholder="any"></label>
+  <label>Location <input type="text" name="geo" value="{{ geo }}" placeholder="any"></label>
+  <label><input type="checkbox" name="has_email" value="1" {{ 'checked' if has_email=='1' }}> has email</label>
+  <button>Search</button>
+</form>
+
+<p class="muted">{{ results|length }} compan{{ 'y' if results|length==1 else 'ies' }}.</p>
+
+{% if results %}
+<table class="data">
+  <thead><tr><th>Company</th><th>Industry</th><th>Location</th><th>Contacts</th><th>Emails</th><th>People</th></tr></thead>
+  <tbody>
+  {% for c in results %}
+    <tr>
+      <td>
+        <b>{{ c.name }}</b>
+        {% if c.website %}<br><a class="small" href="{{ c.website|safe_url }}" target="_blank" rel="noopener noreferrer">{{ c.domain or c.website }}</a>{% endif %}
+      </td>
+      <td>{{ c.industry or 'n/a' }}</td>
+      <td>{{ c.hq_geo or 'n/a' }}</td>
+      <td>{{ c.contact_count }}</td>
+      <td>{{ c.email_count }}</td>
+      <td>
+        {% for p in c.contacts %}
+          <div class="contact small">
+            <b>{{ p.name }}</b>{% if p.title %} - {{ p.title }}{% endif %}
+            {% if p.email %}<br>{{ p.email }} <span class="status" title="email_status: {{ p.email_status }}">{{ p.email_status|email_label }}</span>{% endif %}
+          </div>
+        {% else %}
+          <span class="muted small">no contacts yet</span>
+        {% endfor %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No companies match. Try a broader query, or run <a href="{{ url_for('index') }}">Find people</a> / a detect run to fill your database.</p>
+{% endif %}
+{% endblock %}

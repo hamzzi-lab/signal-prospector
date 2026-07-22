@@ -1,0 +1,20 @@
+[Unit]
+Description=Prospector dashboard (Flask + waitress)
+After=network.target
+
+[Service]
+Type=simple
+# Point these at wherever you deploy the repo and its virtualenv.
+WorkingDirectory=/opt/prospector
+Environment=PYTHONUNBUFFERED=1
+# If you mount the dashboard under a path prefix behind a reverse proxy
+# (e.g. https://example.com/prospector/), set it here so url_for() resolves.
+Environment=PROSPECTOR_URL_PREFIX=/prospector
+ExecStart=/opt/prospector/.venv/bin/python /opt/prospector/cli.py serve --host 127.0.0.1 --port 8101
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

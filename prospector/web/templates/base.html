@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{% block title %}Prospector{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <a href="{{ url_for('index') }}" class="wordmark">Prospector</a>
+      <span class="tag">signal radar</span>
+    </div>
+    <nav class="side-nav">
+      <a class="navi {{ 'active' if ep == 'index' }}" href="{{ url_for('index') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard</a>
+      <a class="navi {{ 'active' if ep in ['leads','lead'] }}" href="{{ url_for('leads') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="6" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="6" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>
+        Leads</a>
+      <a class="navi {{ 'active' if ep == 'companies' }}" href="{{ url_for('companies') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h0M9 13h0M15 9h0M15 13h0"/></svg>
+        Companies</a>
+      <a class="navi {{ 'active' if ep == 'signals' }}" href="{{ url_for('signals') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg>
+        Signals</a>
+      <a class="navi {{ 'active' if ep == 'replies' }}" href="{{ url_for('replies') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 5h16v11H8l-4 4z"/></svg>
+        Inbox</a>
+      <a class="navi {{ 'active' if ep in ['icps','icp_edit_form','icp_edit'] }}" href="{{ url_for('icps') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/></svg>
+        ICPs</a>
+    </nav>
+    <div class="side-foot">
+      <div class="health-mini" id="navhealth" data-url="{{ url_for('health_json') }}">
+        <span class="dot" id="nh-llm">LLM</span>
+        <span class="dot" id="nh-search">search</span>
+      </div>
+      <div class="acct"><span class="av">T</span><span>signed in</span></div>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <button class="ham" id="ham" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <span class="brand-m">Prospector</span>
+      <span class="crumb">{% block crumb %}{% endblock %}</span>
+      <div class="top-actions">{% block topactions %}{% endblock %}</div>
+    </header>
+
+    <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flashes">
+        {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block body %}{% endblock %}
+    </main>
+
+    <footer>Free-first prospecting engine. Draft-first: nothing is sent automatically.</footer>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<script>
+// --- mobile off-canvas sidebar ---
+(function(){
+  var sb=document.getElementById('sidebar'),ham=document.getElementById('ham'),sc=document.getElementById('scrim');
+  function close(){sb.classList.remove('open');sc.classList.remove('show');}
+  if(ham)ham.addEventListener('click',function(){sb.classList.toggle('open');sc.classList.toggle('show');});
+  if(sc)sc.addEventListener('click',close);
+  document.querySelectorAll('.navi').forEach(function(a){a.addEventListener('click',close);});
+})();
+// --- submit feedback: disable + spinner once a form is in flight ---
+document.addEventListener('submit',function(e){
+  if(e.defaultPrevented)return;
+  var btn=e.target.querySelector('button:not(.ghost)')||e.target.querySelector('button');
+  if(btn&&!btn.disabled){if(!btn.dataset.label)btn.dataset.label=btn.textContent;
+    setTimeout(function(){btn.disabled=true;btn.textContent='Working...';},0);}
+});
+window.addEventListener('pageshow',function(e){
+  if(!e.persisted)return;
+  document.querySelectorAll('button[disabled]').forEach(function(b){b.disabled=false;if(b.dataset.label)b.textContent=b.dataset.label;});
+});
+// --- global engine health dot (progressive, cached /health probe) ---
+(function(){
+  var box=document.getElementById('navhealth');if(!box)return;
+  fetch(box.getAttribute('data-url'),{headers:{'Accept':'application/json'}})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      var llm=document.getElementById('nh-llm'),s=document.getElementById('nh-search');
+      if(llm)llm.classList.add(j.llm?'ok':'bad');
+      if(s)s.classList.add(j.search_ok?'ok':'bad');
+    }).catch(function(){});
+})();
+</script>
+</body>
+</html>

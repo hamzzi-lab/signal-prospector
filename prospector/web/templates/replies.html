@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Replies{% endblock %}
+{% block crumb %}<b>Inbox</b>{% endblock %}
+{% block body %}
+<h1>Reply inbox</h1>
+<p class="muted small">Inbound replies with an AI-drafted response ready to send.</p>
+
+<form method="post" action="{{ url_for('replies_ingest') }}" class="ingest-form">
+  <label>Lead (optional)
+    <select name="lead_id">
+      <option value="">unknown</option>
+      {% for l in leads %}
+      <option value="{{ l.id }}">{{ l.company_name }}{% if l.contact_name %} - {{ l.contact_name }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <textarea name="text" rows="3" placeholder="Paste the prospect's reply here, Prospector classifies it and drafts a response..."></textarea>
+  <button>Ingest reply</button>
+</form>
+
+{% for r in replies %}
+<div class="message">
+  <div class="msg-head">
+    <span class="status">{{ r.sentiment or 'n/a' }}</span>
+    <span class="status {{ r.draft_status }}">{{ r.draft_status }}</span>
+    lead {{ r.lead_id or 'n/a' }} · {{ (r.received_at or '')[:16] }}
+  </div>
+  <div class="subj"><b>They wrote:</b></div>
+  <div class="body in">{{ r.text|nl2br|safe }}</div>
+  <div class="subj"><b>Draft reply:</b></div>
+  <div class="body">{{ r.draft_reply|nl2br|safe }}</div>
+  {% if r.draft_status == 'pending' %}
+  <div class="msg-actions">
+    <form method="post" action="{{ url_for('reply_action', reply_id=r.id, action='approve') }}" class="inline"><button>Approve</button></form>
+    <form method="post" action="{{ url_for('reply_action', reply_id=r.id, action='sent') }}" class="inline"><button>Mark sent</button></form>
+    <form method="post" action="{{ url_for('reply_action', reply_id=r.id, action='discard') }}" class="inline"><button class="ghost">Discard</button></form>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">No replies yet. When a prospect answers, paste their message below
+  and Prospector classifies the sentiment and drafts a reply for you to approve.</p>
+{% endfor %}
+{% endblock %}

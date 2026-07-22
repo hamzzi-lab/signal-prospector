@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Signals{% endblock %}
+{% block crumb %}<b>Signals</b>{% endblock %}
+{% block body %}
+<h1>Signals feed</h1>
+<p class="muted small">Fresh buying-intent events. {% if kind %}Filtered: {{ kind }} (<a href="{{ url_for('signals') }}">clear</a>){% endif %}</p>
+<table class="wide">
+  <tr><th>Date</th><th>Kind</th><th>Company</th><th>Title</th><th>Strength</th><th></th></tr>
+  {% for s in signals %}
+  <tr>
+    <td class="small">{{ s.signal_date or (s.detected_at or '')[:10] }}</td>
+    <td><a href="{{ url_for('signals', kind=s.kind) }}"><span class="chip">{{ s.kind }}</span></a></td>
+    <td>{{ s.company_name }}</td>
+    <td>{{ (s.title or s.summary or '')[:90]|nodash }}</td>
+    <td>{{ s.strength }}</td>
+    <td>{% if s.url and 'news.google.com/rss' not in s.url %}<a class="small" href="{{ s.url|safe_url }}" target="_blank" rel="noopener noreferrer">source</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% if not signals %}<p class="muted">No signals yet.</p>{% endif %}
+
+<div class="pager">
+  <span class="muted small">{{ signals|length }} shown of {{ total }} signal{{ 's' if total != 1 }}</span>
+  {% if pages > 1 %}
+    {% if page > 1 %}<a class="btn-link" href="{{ url_for('signals', kind=kind or '', page=page-1) }}">Prev</a>{% endif %}
+    <span class="muted small">page {{ page }} / {{ pages }}</span>
+    {% if page < pages %}<a class="btn-link" href="{{ url_for('signals', kind=kind or '', page=page+1) }}">Next</a>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}
