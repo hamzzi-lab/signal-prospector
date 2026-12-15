@@ -24,12 +24,20 @@ log = logging.getLogger("prospector.export")
 # Logical export columns. The order here is the column order in CSV + XLSX.
 COLUMNS = [
     "company",
+    "website",
     "domain",
     "industry",
     "contact",
     "title",
+    "linkedin",
     "email",
     "email_confidence",
+    "service_requirement",
+    "buying_intent_signal",
+    "evidence_url",
+    "signal_date",
+    "qualification_score",
+    "qualification_reason",
     "score",
     "signal_kind",
     "signal_title",
@@ -86,15 +94,27 @@ def _row_from_lead(lead: dict) -> dict:
             score = None
     return {
         "company": _clean(lead.get("company_name")),
+        "website": _clean(lead.get("website")),
         "domain": _clean(lead.get("domain")),
         "industry": _clean(lead.get("industry")),
         "contact": _clean(lead.get("contact_name")),
         "title": _clean(lead.get("contact_title")),
+        "linkedin": _clean(lead.get("contact_linkedin")),
         "email": _clean(lead.get("contact_email")),
         "email_confidence": _clean(
             enrich.email_status_label(lead.get("contact_email_status"))
             if lead.get("contact_email") else None
         ),
+        "service_requirement": _clean(
+            lead.get("signal_summary") or lead.get("signal_title")
+        ),
+        "buying_intent_signal": _clean(
+            lead.get("signal_title") or lead.get("signal_summary")
+        ),
+        "evidence_url": _clean(lead.get("signal_url")),
+        "signal_date": _clean(lead.get("signal_date")),
+        "qualification_score": _clean(score),
+        "qualification_reason": _clean(lead.get("reason")),
         "score": _clean(score),
         "signal_kind": _clean(lead.get("signal_kind")),
         "signal_title": _clean(lead.get("signal_title")),
