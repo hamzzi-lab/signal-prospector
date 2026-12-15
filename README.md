@@ -127,6 +127,10 @@ Full command list: `quickstart`, `presets`, `init-icp` / `list-icp`, `detect`, `
 - **Free-first** — paid fallbacks (Serper, Firecrawl, CRM) stay off unless keyed.
 - **Never fabricates** — unknown data stays `n/a`; detectors skip results they can't ground to a real company.
 
+## BJS Soft Solutions production profile
+
+The BJS-specific USA-only profile, daily runner, Excel contract, infrastructure notes, and approval-gated scheduling instructions are in [docs/bjs-soft-solutions.md](docs/bjs-soft-solutions.md). The prepared runner is `scripts/bjs_daily.sh`; it exports up to 30 scored leads per UTC day and uses `--no-draft`, so it is not an outreach sender.
+
 ## Data & privacy
 
 This repository contains **code only** — no leads, no database, no scraped output. The `data/` directory (SQLite DB, search caches, session key) and `.env` are gitignored and never published. The example ICP presets name public real-estate developers, and all test fixtures use synthetic people with reserved example.com domains.
